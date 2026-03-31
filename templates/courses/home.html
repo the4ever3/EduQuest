@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "home_page_title" %}{% endblock %}
+{% block content %}
+<section class="hero-card p-4 p-md-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <h1 class="display-6 fw-bold mb-3">{% tr "home_hero_title" %}</h1>
+            <p class="lead mb-4">
+                {% tr "home_hero_description" %}
+            </p>
+            <div class="d-flex gap-2 flex-wrap">
+                <a class="btn btn-light btn-lg" href="{% url 'games:game_list' %}">{% tr "home_open_game_hub" %}</a>
+                <a class="btn btn-outline-light btn-lg" href="{% url 'courses:subject_list' %}">{% tr "home_subjects" %}</a>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="stat-grid">
+                <div class="stat-box">
+                    <h4>12</h4>
+                    <p>{% tr "home_game_types" %}</p>
+                </div>
+                <div class="stat-box">
+                    <h4>900+</h4>
+                    <p>{% tr "home_generated_questions" %}</p>
+                </div>
+                <div class="stat-box">
+                    <h4>XP</h4>
+                    <p>{% tr "home_level_unlock" %}</p>
+                </div>
+                <div class="stat-box">
+                    <h4>{% tr "nav_shop" %}</h4>
+                    <p>{% tr "home_token_economy" %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-4">
+    <h2 class="h4 mb-3">{% tr "home_subjects" %}</h2>
+    <div class="row g-3">
+        {% for subject in subjects %}
+            <div class="col-md-4">
+                <div class="card quest-card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="{{ subject.icon }} me-1"></i>{{ subject.name }}</h5>
+                        <p class="card-text text-muted">{{ subject.description|truncatechars:130 }}</p>
+                        <a href="{% url 'courses:subject_detail' subject.id %}" class="btn btn-sm btn-primary">{% tr "open" %}</a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <p>{% tr "home_no_subjects" %}</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="mb-4">
+    <h2 class="h4 mb-3">{% tr "home_game_types" %}</h2>
+    <div class="row g-3">
+        {% for game_type in game_types %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card quest-card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title mb-1">{{ game_type.name }}</h5>
+                        <p class="small text-muted mb-2">{{ game_type.description }}</p>
+                        <span class="badge text-bg-secondary">{% tr "min_level" %}: {{ game_type.min_level_required }}</span>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <p>{% tr "home_no_game_types" %}</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">{% tr "competition_news_section" %}</h2>
+        <a href="{% url 'competitions:list' %}" class="btn btn-sm btn-outline-primary">{% tr "open" %}</a>
+    </div>
+    <div class="row g-3">
+        {% for competition in competition_announcements %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card quest-card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">{{ competition.title }}</h3>
+                        <p class="small text-muted mb-1">{{ competition.subject.name }}</p>
+                        <p class="small mb-1">{% tr "competition_starts" %}: {{ competition.start_at|date:"Y-m-d H:i" }}</p>
+                        <p class="small mb-2">{% tr "competition_fee" %}: {{ competition.registration_token_cost }} {% tr "token" %}</p>
+                        <a href="{% url 'competitions:detail' competition.id %}" class="btn btn-sm btn-warning">{% tr "competition_register" %}</a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <p class="text-muted">{% tr "competition_no_upcoming" %}</p>
+        {% endfor %}
+    </div>
+    <div class="row g-3 mt-1">
+        {% for competition in competition_results_news %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card quest-card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">{{ competition.title }}</h3>
+                        <p class="small text-muted mb-1">{{ competition.subject.name }}</p>
+                        <p class="small mb-2">{% tr "issued_at" %}: {{ competition.results_published_at|date:"Y-m-d H:i" }}</p>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'competitions:results' competition.id %}" class="btn btn-sm btn-success">{% tr "competition_view_results" %}</a>
+                            <a href="{% url 'competitions:results_pdf' competition.id %}" class="btn btn-sm btn-outline-secondary">{% tr "competition_pdf" %}</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <p class="text-muted">{% tr "competition_no_results" %}</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section>
+    <h2 class="h4 mb-3">{% tr "home_top_players_title" %}</h2>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>{% tr "username" %}</th>
+                    <th>{% tr "xp" %}</th>
+                    <th>{% tr "token" %}</th>
+                    <th>{% tr "level" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in top_users %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.xp }}</td>
+                        <td>{{ user.token }}</td>
+                        <td>{{ user.level }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5">{% tr "home_no_users" %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

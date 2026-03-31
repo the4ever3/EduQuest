@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load edu_i18n %}
+{% block title %}{% tr "adventure_runner_title" %}{% endblock %}
+{% block content %}
+<div class="eq-game-shell">
+    <section class="eq-shell-panel eq-game-hero">
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+            <div>
+                <div class="eq-card-caption">
+                    <i class="bi bi-map"></i>
+                    {% tr "adventure_mode" %}
+                </div>
+                <h1 class="display-6 fw-bold mb-2">{% tr "adventure_math_runner" %} - Node {{ node.node_number }}</h1>
+                <p class="lead mb-3">{{ node.get_topic_display }} | {% tr "difficulty" %}: {{ node.get_difficulty_display }}</p>
+                <div class="eq-badge-row">
+                    <span class="eq-subject-badge"><i class="bi bi-compass"></i>{{ node.get_topic_display }}</span>
+                    <span class="eq-difficulty-badge"><i class="bi bi-bar-chart"></i>{{ node.get_difficulty_display }}</span>
+                    {% if node.is_boss %}
+                        <span class="eq-streak-badge"><i class="bi bi-trophy-fill"></i>{% tr "boss_level" %}</span>
+                    {% endif %}
+                    <span class="eq-rank-badge"><i class="bi bi-lightning-charge-fill"></i>{% tr "adventure_score" %} {{ node.pass_score }}</span>
+                </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{% url 'adventure:map' %}" class="eq-btn eq-btn-ghost" data-eq-interactive>
+                    <i class="bi bi-arrow-left"></i>{% tr "adventure_back_to_map" %}
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="eq-shell-panel eq-hud">
+        <div class="eq-hud-top">
+            <div class="eq-nav-profile">
+                <div class="eq-avatar" aria-hidden="true">
+                    {% if request.user.profile_image %}
+                        <img src="{{ request.user.profile_image.url }}" alt="">
+                    {% else %}
+                        {{ request.user.username|slice:":1"|upper }}
+                    {% endif %}
+                </div>
+                <div class="eq-player-meta">
+                    <strong>{{ request.user.username }}</strong>
+                    <span>{% tr "level_short" %} {{ request.user.level }} | {% tr "streak" %} {{ request.user.streak }}</span>
+                </div>
+            </div>
+            <div class="eq-hud-chips">
+                <div class="eq-hud-chip">
+                    <span>{% tr "adventure_score" %}</span>
+                    <strong id="runnerScore">0</strong>
+                </div>
+                <div class="eq-hud-chip">
+                    <span>{% tr "adventure_combo" %}</span>
+                    <strong id="runnerCombo">0</strong>
+                </div>
+                <div class="eq-hud-chip">
+                    <span>{% tr "adventure_lives" %}</span>
+                    <strong id="runnerLives">3</strong>
+                </div>
+                <div class="eq-hud-chip">
+                    <span>{% tr "adventure_speed" %}</span>
+                    <strong id="runnerSpeed">1.0</strong>
+                </div>
+                <div class="eq-hud-chip">
+                    <span>{% tr "adventure_time_left" %}</span>
+                    <strong id="runnerTime">--</strong>
+                </div>
+            </div>
+        </div>
+        <div class="eq-meter-stack">
+            <div class="eq-meter-header">
+                <span id="runnerStageLabel">{% tr "round_label" %}</span>
+                <span id="runnerPhaseBadge">{% tr "playing_now" %}</span>
+            </div>
+            <div class="eq-progress-track">
+                <div class="eq-progress-fill" id="runnerProgressFill"></div>
+            </div>
+            <div class="eq-meter-header">
+                <span>{% tr "adventure_time_left" %}</span>
+                <span id="runnerTimerState">{% tr "playing_now" %}</span>
+            </div>
+            <div class="eq-timer-track" id="runnerTimerTrack">
+                <div class="eq-timer-fill" id="runnerTimerFill"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="eq-shell-panel">
+        <div class="eq-stage-stack" id="runnerStageStack">
+            <section class="eq-stage" id="runnerStageIntro">
+                <div class="eq-intro-card">
+                    <div class="eq-card-caption"><i class="bi bi-play-circle"></i>{% tr "intro_state" %}</div>
+                    <div class="eq-runner-layout">
+                        <div>
+                            <h2>{% tr "adventure_math_runner" %}</h2>
+                            <p class="text-muted mb-4">{% tr "adventure_combo_hint" %}</p>
+                            <div class="eq-stat-grid mb-4">
+                                <div class="eq-stat-card">
+                                    <span>{% tr "required_xp" %}</span>
+                                    <strong>{{ node.required_xp }}</strong>
+                                </div>
+                                <div class="eq-stat-card">
+                                    <span>{% tr "difficulty" %}</span>
+                                    <strong>{{ node.get_difficulty_display }}</strong>
+                                </div>
+                                <div class="eq-stat-card">
+                                    <span>{% tr "adventure_score" %}</span>
+                                    <strong>{{ node.pass_score }}</strong>
+                                </div>
+                                <div class="eq-stat-card">
+                                    <span>{% tr "streak" %}</span>
+                                    <strong>{{ request.user.streak }}</strong>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="eq-btn eq-btn-primary" id="startRunnerBtn" type="button" data-eq-interactive>
+                                    <i class="bi bi-play-fill"></i>{% tr "start" %}
+                                </button>
+                                <a href="{% url 'adventure:map' %}" class="eq-btn eq-btn-ghost" data-eq-interactive>
+                                    <i class="bi bi-door-open"></i>{% tr "adventure_back_to_map" %}
+                                </a>
+                            </div>
+                        </div>
+                        <aside class="eq-side-card">
+                            <div class="eq-card-caption"><i class="bi bi-controller"></i>{% tr "adventure_controls" %}</div>
+                            <ul class="eq-bullet-list mb-0">
+                                <li>{% tr "jump_instruction" %}</li>
+                                <li>{% tr "lane_instruction" %}</li>
+                                <li>{% tr "pause_instruction" %}</li>
+                                <li>{% tr "milestone_instruction" %}</li>
+                            </ul>
+                        </aside>
+                    </div>
+                </div>
+            </section>
+
+            <section class="eq-stage eq-hidden" id="runnerStagePlay">
+                <div class="eq-runner-layout">
+                    <div class="eq-question-card eq-runner-canvas-shell">
+                        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+                            <div>
+                                <div class="eq-card-caption"><i class="bi bi-controller"></i>{% tr "playing_now" %}</div>
+                                <div class="eq-question-title" id="runnerQuestionLabel">{{ node.get_topic_display }}</div>
+                                <div class="eq-question-subtitle" id="runnerQuestionSub">{% tr "adventure_combo_hint" %}</div>
+                            </div>
+                            <button class="eq-btn eq-btn-ghost" id="pauseRunnerBtn" type="button" data-eq-interactive>
+                                <i class="bi bi-pause-fill"></i>{% tr "pause" %}
+                            </button>
+                        </div>
+                        <canvas id="runnerCanvas" width="960" height="540" class="eq-runner-canvas"></canvas>
+                    </div>
+                    <aside class="eq-side-card">
+                        <div class="eq-card-caption"><i class="bi bi-broadcast"></i>{% tr "live_status" %}</div>
+                        <div class="eq-stat-grid mb-3">
+                            <div class="eq-stat-card">
+                                <span>{% tr "accuracy" %}</span>
+                                <strong id="runnerAccuracy">0%</strong>
+                            </div>
+                            <div class="eq-stat-card">
+                                <span>{% tr "best_combo" %}</span>
+                                <strong id="runnerBestCombo">0</strong>
+                            </div>
+                            <div class="eq-stat-card">
+                                <span>{% tr "adventure_correct" %}</span>
+                                <strong id="runnerCorrectCount">0</strong>
+                            </div>
+                            <div class="eq-stat-card">
+                                <span>{% tr "combo" %}</span>
+                                <strong id="runnerMultiplier">1x</strong>
+                            </div>
+                        </div>
+                        <ul class="eq-bullet-list mb-0">
+                            <li id="runnerHintText">{% tr "adventure_combo_hint" %}</li>
+                            <li>{% tr "jump_instruction" %}</li>
+                            <li>{% tr "lane_instruction" %}</li>
+                        </ul>
+                    </aside>
+                </div>
+            </section>
+
+            <section class="eq-stage eq-hidden" id="runnerStagePause">
+                <div class="eq-result-card text-center">
+                    <div class="eq-card-caption"><i class="bi bi-pause-circle"></i>{% tr "paused_state" %}</div>
+                    <h2>{% tr "paused_state" %}</h2>
+                    <p class="text-muted mb-4">{% tr "pause_instruction" %}</p>
+                    <div class="d-flex gap-2 justify-content-center flex-wrap">
+                        <button class="eq-btn eq-btn-primary" id="resumeRunnerBtn" type="button" data-eq-interactive>
+                            <i class="bi bi-play-fill"></i>{% tr "resume" %}
+                        </button>
+                        <button class="eq-btn eq-btn-ghost" id="restartRunnerBtn" type="button" data-eq-interactive>
+                            <i class="bi bi-arrow-repeat"></i>{% tr "restart" %}
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="eq-stage eq-hidden" id="runnerStageResult">
+                <div class="eq-result-card text-center">
+                    <div class="eq-result-mark" id="runnerResultMark">
+                        <i class="bi bi-trophy-fill"></i>
+                    </div>
+                    <h2 id="runnerResultTitle">{% tr "mission_complete" %}</h2>
+                    <p class="text-muted" id="runnerResultText">{% tr "adventure_combo_hint" %}</p>
+                </div>
+            </section>
+
+            <section class="eq-stage eq-hidden" id="runnerStageSummary">
+                <div class="eq-summary-card">
+                    <div class="eq-card-caption"><i class="bi bi-bar-chart-line"></i>{% tr "summary" %}</div>
+                    <h2 class="mb-4">{% tr "reward_summary_state" %}</h2>
+                    <div class="eq-summary-grid mb-4">
+                        <div class="eq-stat-card">
+                            <span>{% tr "adventure_correct" %}</span>
+                            <strong id="runnerSummaryCorrect">0</strong>
+                        </div>
+                        <div class="eq-stat-card">
+                            <span>{% tr "accuracy" %}</span>
+                            <strong id="runnerSummaryAccuracy">0%</strong>
+                        </div>
+                        <div class="eq-stat-card">
+                            <span>{% tr "best_combo" %}</span>
+                            <strong id="runnerSummaryCombo">0</strong>
+                        </div>
+                        <div class="eq-stat-card">
+                            <span>{% tr "adventure_speed" %}</span>
+                            <strong id="runnerSummarySpeed">0</strong>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="eq-btn eq-btn-primary" id="runnerSubmitBtn" type="button" data-eq-interactive>
+                            <i class="bi bi-check2-circle"></i>{% tr "continue" %}
+                        </button>
+                        <button class="eq-btn eq-btn-ghost" id="runnerReplayBtn" type="button" data-eq-interactive>
+                            <i class="bi bi-arrow-repeat"></i>{% tr "restart" %}
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </section>
+</div>
+
+<form id="runnerSubmitForm" method="post" action="{% url 'adventure:submit' node.id %}" class="d-none">
+    {% csrf_token %}
+    <input type="hidden" name="events" id="eventsPayload">
+</form>
+
+<script id="runnerData" type="application/json">{{ runner_payload|safe }}</script>
+{{ runner_ui_text|json_script:'runner-ui-text' }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'adventure/math_runner.js' %}"></script>
+{% endblock %}

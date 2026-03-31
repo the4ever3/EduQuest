@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "competitions_page_title" %}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{% tr "competitions_title" %}</h1>
+    {% if request.user.is_staff %}
+        <a href="{% url 'competition_admin_dashboard' %}" class="btn btn-outline-dark">{% tr "competition_admin_page" %}</a>
+    {% endif %}
+</div>
+
+<div class="card quest-card mb-3">
+    <div class="card-body">
+        <h2 class="h5">{% tr "competition_live_now" %}</h2>
+        <div class="row g-3">
+            {% for competition in live_competitions %}
+                <div class="col-md-6">
+                    <div class="border rounded p-3 h-100">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-semibold">{{ competition.title }}</div>
+                                <div class="small text-muted">{{ competition.subject.name }}</div>
+                            </div>
+                            <span class="badge text-bg-danger">{% tr "competition_live" %}</span>
+                        </div>
+                        <p class="small text-muted mb-2">{{ competition.description|truncatechars:120 }}</p>
+                        <p class="small mb-2">{% tr "competition_ends" %}: {{ competition.end_at|date:"Y-m-d H:i" }}</p>
+                        <a class="btn btn-sm btn-primary" href="{% url 'competitions:enter' competition.id %}">{% tr "competition_enter" %}</a>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted mb-0">{% tr "competition_no_live" %}</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card quest-card mb-3">
+    <div class="card-body">
+        <h2 class="h5">{% tr "competition_news_announcements" %}</h2>
+        <div class="row g-3">
+            {% for competition in upcoming_competitions %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="border rounded p-3 h-100">
+                        <h3 class="h6 mb-1">{{ competition.title }}</h3>
+                        <p class="small text-muted mb-1">{{ competition.subject.name }}</p>
+                        <p class="small mb-1">{% tr "competition_starts" %}: {{ competition.start_at|date:"Y-m-d H:i" }}</p>
+                        <p class="small mb-1">{% tr "competition_fee" %}: {{ competition.registration_token_cost }} {% tr "token" %}</p>
+                        <p class="small mb-3">{% tr "competition_prize_pool" %}: {{ competition.prize_token_pool }} {% tr "token" %}</p>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'competitions:detail' competition.id %}" class="btn btn-sm btn-outline-primary">{% tr "open" %}</a>
+                            {% if request.user.is_authenticated %}
+                                {% if competition.id in registration_ids %}
+                                    <span class="badge text-bg-success align-self-center">{% tr "competition_registered" %}</span>
+                                {% else %}
+                                    <form method="post" action="{% url 'competitions:register' competition.id %}">
+                                        {% csrf_token %}
+                                        <button class="btn btn-sm btn-warning" type="submit">{% tr "competition_register" %}</button>
+                                    </form>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% url 'users:login' %}" class="btn btn-sm btn-warning">{% tr "competition_register" %}</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted mb-0">{% tr "competition_no_upcoming" %}</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card quest-card">
+    <div class="card-body">
+        <h2 class="h5">{% tr "competition_news_results" %}</h2>
+        <div class="row g-3">
+            {% for competition in published_competitions %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="border rounded p-3 h-100">
+                        <h3 class="h6 mb-1">{{ competition.title }}</h3>
+                        <p class="small text-muted mb-1">{{ competition.subject.name }}</p>
+                        <p class="small mb-2">{% tr "issued_at" %}: {{ competition.results_published_at|date:"Y-m-d H:i" }}</p>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'competitions:results' competition.id %}" class="btn btn-sm btn-success">{% tr "competition_view_results" %}</a>
+                            <a href="{% url 'competitions:results_pdf' competition.id %}" class="btn btn-sm btn-outline-secondary">{% tr "competition_pdf" %}</a>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted mb-0">{% tr "competition_no_results" %}</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

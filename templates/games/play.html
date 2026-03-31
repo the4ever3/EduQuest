@@ -1,0 +1,347 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load edu_i18n %}
+{% block title %}{% tr "play_page_title" %}{% endblock %}
+{% block content %}
+<div class="eq-game-shell">
+    <section class="eq-shell-panel eq-game-hero">
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+            <div>
+                <div class="eq-card-caption">
+                    <i class="bi bi-stars"></i>
+                    {% tr "playing_now" %}
+                </div>
+                <h1 class="display-6 fw-bold mb-2">{{ game.name }}</h1>
+                <p class="lead mb-3">{{ game.description|default:game.get_game_type_display }}</p>
+                <div class="eq-badge-row">
+                    <span class="eq-subject-badge"><i class="bi bi-journal-richtext"></i>{{ game.subject.name }}</span>
+                    <span class="eq-difficulty-badge"><i class="bi bi-bar-chart"></i>{% tr "level_short" %} {{ game.level.level_number }}</span>
+                    <span class="eq-rank-badge"><i class="bi bi-lightning-charge-fill"></i>{% tr "xp" %} +{{ game.xp_reward }}</span>
+                    <span class="eq-rank-badge"><i class="bi bi-coin"></i>{% tr "token" %} +{{ game.token_reward }}</span>
+                    <span class="eq-streak-badge"><i class="bi bi-fire"></i>{% tr "streak" %} {{ request.user.streak }}</span>
+                    {% if is_daily_game %}
+                        <span class="eq-streak-badge"><i class="bi bi-gift-fill"></i>{% tr "daily_bonus_active" %}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{% url 'games:game_list' %}" class="eq-btn eq-btn-ghost" data-eq-interactive>
+                    <i class="bi bi-arrow-left"></i>{% tr "back" %}
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="eq-shell-panel eq-hud">
+        <div class="eq-hud-top">
+            <div class="eq-nav-profile">
+                <div class="eq-avatar" aria-hidden="true">
+                    {% if request.user.profile_image %}
+                        <img src="{{ request.user.profile_image.url }}" alt="">
+                    {% else %}
+                        {{ request.user.username|slice:":1"|upper }}
+                    {% endif %}
+                </div>
+                <div class="eq-player-meta">
+                    <strong>{{ request.user.username }}</strong>
+                    <span>{% tr "level_short" %} {{ request.user.level }} | {{ game.get_game_type_display }}</span>
+                </div>
+            </div>
+            <div class="eq-hud-chips">
+                <div class="eq-hud-chip">
+                    <span>{% tr "progress" %}</span>
+                    <strong id="gameProgressValue">{% if game_session %}1 / {{ game_session.total_rounds }}{% else %}1 / 1{% endif %}</strong>
+                </div>
+                <div class="eq-hud-chip">
+                    <span>{% tr "time" %}</span>
+                    <strong id="gameTimerValue">--</strong>
+                </div>
+                <div class="eq-hud-chip">
+                    <span>{% tr "combo" %}</span>
+                    <strong id="gameComboValue">0</strong>
+                </div>
+                <div class="eq-hud-chip">
+                    <span>{% tr "xp" %}</span>
+                    <strong id="gameScoreValue">{{ game.xp_reward }}</strong>
+                </div>
+            </div>
+        </div>
+        <div class="eq-meter-stack">
+            <div class="eq-meter-header">
+                <span id="gameRoundLabel">{% tr "round_label" %}</span>
+                <span id="gamePhaseBadge">{% tr "playing_now" %}</span>
+            </div>
+            <div class="eq-progress-track">
+                <div class="eq-progress-fill" id="gameProgressFill"></div>
+            </div>
+            <div class="eq-meter-header">
+                <span>{% tr "time" %}</span>
+                <span id="gameTimerState">{% tr "playing_now" %}</span>
+            </div>
+            <div class="eq-timer-track" id="gameTimerTrack">
+                <div class="eq-timer-fill" id="gameTimerFill"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="eq-shell-panel">
+        <form
+            method="post"
+            id="gameForm"
+            data-msg-select-option="{% tr 'please_select_option' %}"
+            data-msg-boss-all="{% tr 'please_answer_all_boss' %}"
+            data-placeholder-puzzle="{% tr 'solve_puzzle' %}"
+        >
+            {% csrf_token %}
+            <input type="hidden" id="orderedAnswerInput" name="ordered_answer">
+            <input type="hidden" id="matchedCountInput" name="matched_count" value="0">
+            <input type="hidden" id="bossAnswersInput" name="boss_answers">
+            <input type="hidden" id="sessionAnswerInput" name="session_answer">
+
+            {% if game.game_type == 'quiz_challenge' or game.game_type == 'speed_math' %}
+                <div class="eq-stage-stack" id="gameStageStack">
+                    <section class="eq-stage" id="gameStageLoading" aria-hidden="false">
+                        <div class="eq-intro-card text-center">
+                            <div class="eq-card-caption"><i class="bi bi-hourglass-split"></i>{% tr "loading_state" %}</div>
+                            <h2>{% tr "loading_state" %}</h2>
+                            <p class="text-muted mb-0">{{ game.description }}</p>
+                        </div>
+                    </section>
+
+                    <section class="eq-stage eq-hidden" id="gameStageIntro" aria-hidden="true">
+                        <div class="eq-intro-card">
+                            <div class="eq-card-caption"><i class="bi bi-play-circle"></i>{% tr "intro_state" %}</div>
+                            <div class="eq-session-layout">
+                                <div>
+                                    <h2>{{ game.name }}</h2>
+                                    <p class="text-muted mb-4">{{ game.description }}</p>
+                                    <div class="eq-stat-grid mb-4">
+                                        <div class="eq-stat-card">
+                                            <span>{% tr "round_label" %}</span>
+                                            <strong>{% if game_session %}{{ game_session.total_rounds }}{% else %}1{% endif %}</strong>
+                                        </div>
+                                        <div class="eq-stat-card">
+                                            <span>{% tr "xp" %}</span>
+                                            <strong>+{{ game.xp_reward }}</strong>
+                                        </div>
+                                        <div class="eq-stat-card">
+                                            <span>{% tr "token" %}</span>
+                                            <strong>+{{ game.token_reward }}</strong>
+                                        </div>
+                                        <div class="eq-stat-card">
+                                            <span>{% tr "streak" %}</span>
+                                            <strong>{{ request.user.streak }}</strong>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <button class="eq-btn eq-btn-primary" id="sessionStartBtn" type="button" data-eq-interactive>
+                                            <i class="bi bi-lightning-charge-fill"></i>{% tr "start" %}
+                                        </button>
+                                        <a href="{% url 'games:game_list' %}" class="eq-btn eq-btn-ghost" data-eq-interactive>
+                                            <i class="bi bi-door-open"></i>{% tr "back" %}
+                                        </a>
+                                    </div>
+                                </div>
+                                <aside class="eq-side-card">
+                                    <div class="eq-card-caption"><i class="bi bi-info-circle"></i>{% tr "clear_instructions" %}</div>
+                                    <ul class="eq-bullet-list">
+                                        <li>{% tr "tap_to_start" %}</li>
+                                        <li>{% tr "combo_instruction" %}</li>
+                                        <li>{% tr "milestone_instruction" %}</li>
+                                        <li>{% tr "pause_instruction" %}</li>
+                                    </ul>
+                                </aside>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="eq-stage eq-hidden" id="gameStagePlay" aria-hidden="true">
+                        <div class="eq-session-layout">
+                            <div class="eq-question-card">
+                                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+                                    <div>
+                                        <div class="eq-card-caption"><i class="bi bi-controller"></i><span id="questionTag">{% tr "question_label" %}</span></div>
+                                        <div class="eq-question-title" id="questionPrompt">{{ game.question_data.question }}</div>
+                                        <div class="eq-question-subtitle" id="questionSubtitle">{{ game.subject.name }}</div>
+                                    </div>
+                                    <button class="eq-btn eq-btn-ghost" id="pauseGameBtn" type="button" data-eq-interactive>
+                                        <i class="bi bi-pause-fill"></i>{% tr "pause" %}
+                                    </button>
+                                </div>
+
+                                {% if game.game_type == 'quiz_challenge' %}
+                                    <div class="eq-answer-grid" id="answerGrid" aria-live="polite"></div>
+                                {% else %}
+                                    <div class="eq-input-shell">
+                                        <input class="form-control" id="speedAnswerInput" type="number" inputmode="numeric" autocomplete="off" placeholder="{% tr 'enter_number_answer' %}">
+                                        <button class="eq-btn eq-btn-primary" id="speedSubmitBtn" type="button" data-eq-interactive>
+                                            <i class="bi bi-check2-circle"></i>{% tr "submit" %}
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <aside class="eq-side-card">
+                                <div class="eq-card-caption"><i class="bi bi-broadcast"></i>{% tr "live_status" %}</div>
+                                <div class="eq-stat-grid mb-3">
+                                    <div class="eq-stat-card">
+                                        <span>{% tr "accuracy" %}</span>
+                                        <strong id="gameAccuracyValue">0%</strong>
+                                    </div>
+                                    <div class="eq-stat-card">
+                                        <span>{% tr "best_combo" %}</span>
+                                        <strong id="gameBestComboValue">0</strong>
+                                    </div>
+                                    <div class="eq-stat-card">
+                                        <span>{% tr "correct_feedback" %}</span>
+                                        <strong id="gameCorrectValue">0</strong>
+                                    </div>
+                                    <div class="eq-stat-card">
+                                        <span>{% tr "token" %}</span>
+                                        <strong id="gameTokenValue">{{ game.token_reward }}</strong>
+                                    </div>
+                                </div>
+                                <ul class="eq-bullet-list mb-0">
+                                    <li id="roundHintText">{{ game.description }}</li>
+                                    <li>{% tr "combo_instruction" %}</li>
+                                    <li>{% tr "milestone_instruction" %}</li>
+                                </ul>
+                            </aside>
+                        </div>
+                    </section>
+
+                    <section class="eq-stage eq-hidden" id="gameStagePause" aria-hidden="true">
+                        <div class="eq-result-card text-center">
+                            <div class="eq-card-caption"><i class="bi bi-pause-circle"></i>{% tr "paused_state" %}</div>
+                            <h2>{% tr "paused_state" %}</h2>
+                            <p class="text-muted mb-4">{% tr "pause_instruction" %}</p>
+                            <div class="d-flex gap-2 justify-content-center flex-wrap">
+                                <button class="eq-btn eq-btn-primary" id="resumeGameBtn" type="button" data-eq-interactive>
+                                    <i class="bi bi-play-fill"></i>{% tr "resume" %}
+                                </button>
+                                <button class="eq-btn eq-btn-ghost" id="restartSessionBtn" type="button" data-eq-interactive>
+                                    <i class="bi bi-arrow-repeat"></i>{% tr "restart" %}
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="eq-stage eq-hidden" id="gameStageResult" aria-hidden="true">
+                        <div class="eq-result-card text-center">
+                            <div class="eq-result-mark" id="sessionResultMark">
+                                <i class="bi bi-trophy-fill"></i>
+                            </div>
+                            <h2 id="sessionResultTitle">{% tr "mission_complete" %}</h2>
+                            <p class="text-muted" id="sessionResultText">{{ game.description }}</p>
+                        </div>
+                    </section>
+
+                    <section class="eq-stage eq-hidden" id="gameStageSummary" aria-hidden="true">
+                        <div class="eq-summary-card">
+                            <div class="eq-card-caption"><i class="bi bi-bar-chart-line"></i>{% tr "summary" %}</div>
+                            <h2 class="mb-4">{% tr "reward_summary_state" %}</h2>
+                            <div class="eq-summary-grid mb-4">
+                                <div class="eq-stat-card">
+                                    <span>{% tr "correct_feedback" %}</span>
+                                    <strong id="summaryCorrectValue">0</strong>
+                                </div>
+                                <div class="eq-stat-card">
+                                    <span>{% tr "accuracy" %}</span>
+                                    <strong id="summaryAccuracyValue">0%</strong>
+                                </div>
+                                <div class="eq-stat-card">
+                                    <span>{% tr "best_combo" %}</span>
+                                    <strong id="summaryComboValue">0</strong>
+                                </div>
+                                <div class="eq-stat-card">
+                                    <span>{% tr "focus_bonus" %}</span>
+                                    <strong id="summaryBonusValue">0</strong>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="eq-btn eq-btn-primary" id="sessionSubmitBtn" type="submit" data-eq-interactive>
+                                    <i class="bi bi-check2-circle"></i>{% tr "continue" %}
+                                </button>
+                                <button class="eq-btn eq-btn-ghost" id="sessionReplayBtn" type="button" data-eq-interactive>
+                                    <i class="bi bi-arrow-repeat"></i>{% tr "restart" %}
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            {% else %}
+                <div class="eq-stage-stack">
+                    <section class="eq-stage">
+                        <div class="eq-question-card">
+                            <div class="eq-card-caption"><i class="bi bi-controller"></i>{{ game.get_game_type_display }}</div>
+                            {% if game.game_type == 'word_builder' %}
+                                <p class="mb-1">{{ game.question_data.question }}</p>
+                                <p class="display-6 fw-bold tracking-wide">{{ game.question_data.letters }}</p>
+                                <input class="form-control mb-3" name="answer" placeholder="{% tr 'correct_word' %}" required>
+                            {% elif game.game_type == 'memory_match' %}
+                                <p class="mb-2">{{ game.question_data.question }}</p>
+                                <div id="memoryBoard" class="memory-board mb-2"></div>
+                                <p class="small text-muted">{% tr "find_matching_pairs" %}</p>
+                            {% elif game.game_type == 'true_false' %}
+                                <p class="fw-semibold">{{ game.question_data.question }}</p>
+                                <select name="answer" class="form-select mb-3" required>
+                                    <option value="">{% tr "select_true_false" %}</option>
+                                    <option value="true">{% tr "true" %}</option>
+                                    <option value="false">{% tr "false" %}</option>
+                                </select>
+                            {% elif game.game_type == 'code_fix_game' %}
+                                <p class="mb-2">{{ game.question_data.question }}</p>
+                                <pre class="bg-light border rounded p-2">{{ game.question_data.buggy_code }}</pre>
+                                <textarea class="form-control mb-3" rows="4" name="answer" placeholder="{% tr 'fix_here' %}" required></textarea>
+                            {% elif game.game_type == 'drag_drop_code' or game.game_type == 'algorithm_order' or game.game_type == 'sentence_builder' %}
+                                <p class="mb-2">{{ game.question_data.question }}</p>
+                                <ul id="orderList" class="list-group mb-3"></ul>
+                                <p class="small text-muted">{% tr "drag_order_hint" %}</p>
+                            {% elif game.game_type == 'image_guess' %}
+                                <p class="mb-2">{{ game.question_data.question }}</p>
+                                <img src="{{ game.question_data.image_url }}" alt="guess" class="img-fluid rounded border mb-3">
+                                <input class="form-control mb-3" name="answer" placeholder="{% tr 'enter_guess' %}" required>
+                            {% elif game.game_type == 'puzzle_challenge' %}
+                                <p class="fw-semibold">{{ game.question_data.question }}</p>
+                                <input class="form-control mb-3" name="answer" placeholder="{% tr 'solve_puzzle' %}" required>
+                            {% elif game.game_type == 'boss_level_challenge' %}
+                                <p class="mb-2">{{ game.question_data.question }}</p>
+                                {% for prompt in game.question_data.prompts %}
+                                    <div class="mb-3 border rounded p-3">
+                                        <p class="fw-semibold mb-2">{{ forloop.counter }}. {{ prompt.q }}</p>
+                                        {% for option in prompt.options %}
+                                            <label class="d-block py-1">
+                                                <input type="radio" name="boss_answer_{{ forloop.parentloop.counter0 }}" value="{{ option }}" required>
+                                                {{ option }}
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <input class="form-control mb-3" name="answer" placeholder="{% tr 'enter_number_answer' %}" required>
+                            {% endif %}
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="eq-btn eq-btn-primary" data-eq-interactive>{% tr "submit" %}</button>
+                                <a href="{% url 'games:game_list' %}" class="eq-btn eq-btn-ghost" data-eq-interactive>{% tr "back" %}</a>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            {% endif %}
+        </form>
+    </section>
+</div>
+
+{{ question_data|json_script:'game-question-data' }}
+{{ game_session|json_script:'game-session-data' }}
+{{ game_ui_text|json_script:'game-ui-text' }}
+<script>
+    window.currentGameType = "{{ game.game_type }}";
+</script>
+{% endblock %}
+{% block scripts %}
+    {% if script_path %}
+        <script src="{% static script_path %}"></script>
+    {% endif %}
+{% endblock %}

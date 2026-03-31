@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "adventure_result_title" %}{% endblock %}
+{% block content %}
+<div class="eq-game-shell">
+    <section class="eq-shell-panel">
+        <div class="eq-result-card text-center">
+            <div class="eq-card-caption"><i class="bi bi-map"></i>{% tr "adventure_result" %}</div>
+            <div class="eq-result-mark {% if not result.is_passed %}is-danger{% endif %}">
+                {% if result.is_passed %}
+                    <i class="bi bi-trophy-fill"></i>
+                {% else %}
+                    <i class="bi bi-arrow-repeat"></i>
+                {% endif %}
+            </div>
+            <h1 class="h2 mb-2">Node {{ result.node.node_number }} - {{ result.node.get_topic_display }}</h1>
+            <p class="text-muted mb-4">{{ result.node.get_difficulty_display }} | {{ result.created_at|date:"Y-m-d H:i" }}</p>
+
+            <div class="eq-summary-grid mb-4">
+                <div class="eq-stat-card">
+                    <span>{% tr "adventure_score" %}</span>
+                    <strong>{{ result.score }}</strong>
+                </div>
+                <div class="eq-stat-card">
+                    <span>{% tr "adventure_correct" %}</span>
+                    <strong>{{ result.correct_answers }}/{{ result.total_questions }}</strong>
+                </div>
+                <div class="eq-stat-card">
+                    <span>{% tr "xp" %}</span>
+                    <strong>+{{ result.xp_earned }}</strong>
+                </div>
+                <div class="eq-stat-card">
+                    <span>{% tr "token" %}</span>
+                    <strong>+{{ result.token_earned }}</strong>
+                </div>
+            </div>
+
+            <div class="eq-summary-grid mb-4">
+                <div class="eq-stat-card">
+                    <span>{% tr "adventure_total_score" %}</span>
+                    <strong>{{ progress.total_score }}</strong>
+                </div>
+                <div class="eq-stat-card">
+                    <span>{% tr "adventure_best_score" %}</span>
+                    <strong>{{ progress.best_score }}</strong>
+                </div>
+                <div class="eq-stat-card">
+                    <span>{% tr "adventure_total_xp" %}</span>
+                    <strong>{{ progress.total_adventure_xp }}</strong>
+                </div>
+                <div class="eq-stat-card">
+                    <span>{% tr "combo" %}</span>
+                    <strong>{{ result.payload.combo_hits|default:0 }}</strong>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-center flex-wrap">
+                <a class="eq-btn eq-btn-primary" href="{% url 'adventure:map' %}" data-eq-interactive>{% tr "adventure_back_to_map" %}</a>
+                <a class="eq-btn eq-btn-ghost" href="{% url 'adventure:play' result.node.id %}" data-eq-interactive>{% tr "play_again" %}</a>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

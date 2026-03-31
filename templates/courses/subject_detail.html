@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{{ subject.name }} | EduQuest{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="{{ subject.icon }} me-1"></i>{{ subject.name }}</h1>
+        <p class="text-muted mb-0">{{ subject.description }}</p>
+    </div>
+    <a href="{% url 'courses:subject_list' %}" class="btn btn-outline-secondary">{% tr "back" %}</a>
+</div>
+
+{% if subject_completed %}
+    <div class="alert alert-success d-flex justify-content-between align-items-center">
+        <span>{% tr "subject_complete" %}</span>
+        {% if certificate %}
+            <a href="{% url 'courses:certificate_detail' certificate.id %}" class="btn btn-sm btn-success">{% tr "open_certificate" %}</a>
+        {% else %}
+            <a href="{% url 'users:profile_edit' %}" class="btn btn-sm btn-warning">{% tr "fill_profile_for_cert" %}</a>
+        {% endif %}
+    </div>
+{% endif %}
+
+<div class="row g-3">
+    {% for level in levels %}
+        <div class="col-12">
+            <div class="card quest-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h4 class="h5 mb-0">{% tr "level" %} {{ level.level_number }}</h4>
+                        {% if level.user_has_access %}
+                            <span class="badge text-bg-success">{% tr "open" %}</span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">{% tr "locked" %}</span>
+                        {% endif %}
+                    </div>
+                    <p class="small text-muted mt-2 mb-3">
+                        {% tr "required_xp" %}: {{ level.required_xp }} | {% tr "unlock_cost" %}: {{ level.token_unlock_cost }} {% tr "token" %}
+                    </p>
+
+                    {% if not level.user_has_access %}
+                        <form method="post" action="{% url 'courses:unlock_level' level.id %}" class="mb-3">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-warning">{% tr "unlock_level_by_token" %}</button>
+                        </form>
+                    {% endif %}
+
+                    <div class="row g-2">
+                        {% for game in level.games.all %}
+                            <div class="col-md-4">
+                                <div class="border rounded p-3 h-100 d-flex flex-column">
+                                    <h5 class="h6 mb-2">{{ game.name }}</h5>
+                                    <p class="small text-muted mb-2">{{ game.get_game_type_display }}</p>
+                                    <p class="small text-muted">{{ game.description|truncatechars:100 }}</p>
+                                    <div class="mt-auto">
+                                        {% if game.user_can_play %}
+                                            <a href="{% url 'games:play_game' game.id %}" class="btn btn-sm btn-primary">{% tr "play" %}</a>
+                                        {% elif game.needs_token_unlock %}
+                                            <form method="post" action="{% url 'games:unlock' game.id %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-outline-warning">
+                                                    {% tr "unlock_game" %} ({{ game.token_unlock_cost }} {% tr "token" %})
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <button class="btn btn-sm btn-outline-secondary" disabled>
+                                                {% if game.lock_reason %}{{ game.lock_reason }}{% else %}{% tr "locked" %}{% endif %}
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="small text-muted">{% tr "no_games_attached" %}</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <p>{% tr "no_levels_found" %}</p>
+    {% endfor %}
+</div>
+{% endblock %}

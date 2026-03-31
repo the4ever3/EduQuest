@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "achievements_page_title" %}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{% tr "achievements" %}</h1>
+    <span class="badge text-bg-primary">{{ unlocked_ids|length }} {% tr "unlocked" %}</span>
+</div>
+
+<div class="row g-3 mb-4">
+    {% for achievement in achievements %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card quest-card h-100 {% if achievement.id in unlocked_ids %}border-success{% endif %}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title mb-0">{{ achievement.name }}</h5>
+                        {% if achievement.id in unlocked_ids %}
+                            <span class="badge text-bg-success">{% tr "unlocked" %}</span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">{% tr "locked" %}</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-muted small">{{ achievement.description }}</p>
+                    <p class="small mb-0">{% tr "reward" %}: +{{ achievement.xp_reward }} {% tr "xp" %}, +{{ achievement.token_reward }} {% tr "token" %}</p>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <p>{% tr "no_achievements" %}</p>
+    {% endfor %}
+</div>
+
+<div class="card quest-card">
+    <div class="card-body">
+        <h2 class="h5">{% tr "recently_unlocked" %}</h2>
+        <ul class="list-group list-group-flush">
+            {% for item in unlocked %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>{{ item.achievement.name }}</span>
+                    <span class="text-muted small">{{ item.awarded_at|date:"Y-m-d H:i" }}</span>
+                </li>
+            {% empty %}
+                <li class="list-group-item">{% tr "no_unlocked_achievements" %}</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "leaderboard_page_title" %}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{% tr "leaderboards_title" %}</h1>
+<p class="text-muted small">{% tr "weekly_window" window=week_start_human %}</p>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card quest-card h-100">
+            <div class="card-body">
+                <h2 class="h5">{% tr "global_xp" %}</h2>
+                <ol class="ps-3">
+                    {% for user in global_xp %}
+                        <li>{{ user.username }} - {{ user.xp }} {% tr "xp" %}</li>
+                    {% empty %}
+                        <li>{% tr "no_data" %}</li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card quest-card h-100">
+            <div class="card-body">
+                <h2 class="h5">{% tr "weekly_xp" %}</h2>
+                <ol class="ps-3">
+                    {% for row in weekly_xp %}
+                        <li>{{ row.user__username }} - {{ row.total_weekly_xp|default:0 }} {% tr "xp" %}</li>
+                    {% empty %}
+                        <li>{% tr "no_data" %}</li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card quest-card h-100">
+            <div class="card-body">
+                <h2 class="h5">{% tr "top_token" %}</h2>
+                <ol class="ps-3">
+                    {% for user in top_token %}
+                        <li>{{ user.username }} - {{ user.token }} {% tr "token" %}</li>
+                    {% empty %}
+                        <li>{% tr "no_data" %}</li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

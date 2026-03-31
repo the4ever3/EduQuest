@@ -1,0 +1,42 @@
+"""
+URL configuration for config project.
+
+The `urlpatterns` list routes URLs to views. For more information please see:
+    https://docs.djangoproject.com/en/4.2/topics/http/urls/
+Examples:
+Function views
+    1. Add an import:  from my_app import views
+    2. Add a URL to urlpatterns:  path('', views.home, name='home')
+Class-based views
+    1. Add an import:  from other_app.views import Home
+    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
+Including another URLconf
+    1. Import the include() function: from django.urls import include, path
+    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+"""
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+
+from competitions.views import competition_admin_dashboard_view, competition_publish_results_view
+from config.views import set_language_view
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('set-language/<str:lang>/', set_language_view, name='set_language'),
+    path('', include('courses.urls')),
+    path('users/', include('users.urls')),
+    path('games/', include('games.urls')),
+    path('shop/', include('shop.urls')),
+    path('rewards/', include('rewards.urls')),
+    path('leaderboard/', include('leaderboard.urls')),
+    path('achievements/', include('achievements.urls')),
+    path('competitions/', include('competitions.urls')),
+    path('adventure/', include('adventure.urls')),
+    path('competition-admin/', competition_admin_dashboard_view, name='competition_admin_dashboard'),
+    path('competition-admin/<int:competition_id>/publish/', competition_publish_results_view, name='competition_admin_publish'),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "certificate_page_title" %}{% endblock %}
+{% block content %}
+<div class="certificate-wrap">
+    <div class="certificate-card">
+        <h1>{% tr "certificate_heading" %}</h1>
+        <p class="muted">{% tr "this_certifies" %}</p>
+        {% if certificate.user.profile_image %}
+            <p><img src="{{ certificate.user.profile_image.url }}" alt="student image" class="profile-image-lg"></p>
+        {% endif %}
+        <h2>{{ certificate.full_name }}</h2>
+        <p class="muted">{% tr "birth_date" %}: {{ certificate.birth_date }}</p>
+        <p class="lead-text">
+            {% tr "completed_subject_text" subject=certificate.subject.name %}
+        </p>
+        <div class="certificate-meta">
+            <span>{% tr "certificate_id" %}: {{ certificate.certificate_code }}</span>
+            <span>{% tr "issued_at" %}: {{ certificate.issued_at|date:"Y-m-d" }}</span>
+        </div>
+    </div>
+</div>
+<div class="d-flex gap-2 justify-content-center mt-3">
+    <a href="{% url 'courses:certificate_download' certificate.id %}" class="btn btn-primary">{% tr "download_html" %}</a>
+    <button class="btn btn-outline-secondary" onclick="window.print()">{% tr "print" %}</button>
+    <a href="{% url 'courses:certificate_list' %}" class="btn btn-outline-dark">{% tr "back" %}</a>
+</div>
+{% endblock %}

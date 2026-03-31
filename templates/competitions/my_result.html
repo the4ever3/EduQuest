@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "competition_my_result" %} | EduQuest{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">{{ competition.title }} - {% tr "competition_my_result" %}</h1>
+    <a href="{% url 'competitions:detail' competition.id %}" class="btn btn-outline-secondary">{% tr "back" %}</a>
+</div>
+
+<div class="card quest-card mb-3">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3"><strong>{% tr "competition_score" %}:</strong> {{ attempt.score }}</div>
+            <div class="col-md-3"><strong>{% tr "competition_correct" %}:</strong> {{ attempt.correct_count }}/{{ attempt.total_questions }}</div>
+            <div class="col-md-3"><strong>{% tr "competition_submitted_at" %}:</strong> {{ attempt.submitted_at|date:"Y-m-d H:i" }}</div>
+            <div class="col-md-3">
+                {% if attempt.is_submitted %}
+                    <span class="badge text-bg-success">{% tr "competition_submitted" %}</span>
+                {% else %}
+                    <span class="badge text-bg-warning">{% tr "competition_not_submitted" %}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if competition.results_published %}
+    <div class="card quest-card mb-3">
+        <div class="card-body">
+            {% if my_rank %}
+                <p class="mb-2">
+                    <strong>{% tr "competition_position" %}:</strong> {{ my_rank.position }} |
+                    <strong>{% tr "token" %}:</strong> +{{ my_rank.token_reward }}
+                </p>
+            {% endif %}
+            <div class="d-flex gap-2 mb-3">
+                <a href="{% url 'competitions:results' competition.id %}" class="btn btn-success">{% tr "competition_view_results" %}</a>
+                <a href="{% url 'competitions:results_pdf' competition.id %}" class="btn btn-outline-secondary">{% tr "competition_pdf" %}</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>{% tr "username" %}</th>
+                            <th>{% tr "competition_score" %}</th>
+                            <th>{% tr "competition_correct" %}</th>
+                            <th>{% tr "token" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in top_results %}
+                            <tr>
+                                <td>{{ row.position }}</td>
+                                <td>{{ row.user.username }}</td>
+                                <td>{{ row.score }}</td>
+                                <td>{{ row.correct_count }}/{{ row.total_questions }}</td>
+                                <td>{{ row.token_reward }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5">{% tr "competition_no_results" %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="alert alert-info">{% tr "competition_result_waiting" %}</div>
+{% endif %}
+{% endblock %}

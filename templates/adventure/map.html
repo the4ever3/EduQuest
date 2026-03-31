@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "adventure_page_title" %}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">{% tr "adventure_mode" %}</h1>
+        <p class="text-muted mb-0">{{ adventure_map.description }}</p>
+    </div>
+    <div class="text-end">
+        <div class="small text-muted">{% tr "adventure_total_score" %}</div>
+        <div class="fw-bold fs-5">{{ progress.total_score }}</div>
+    </div>
+</div>
+
+<div class="card quest-card mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="border rounded p-3 h-100">
+                    <div class="small text-muted">{% tr "adventure_current_node" %}</div>
+                    <div class="fw-semibold">
+                        {% if progress.current_node %}
+                            {{ progress.current_node.node_number }} - {{ progress.current_node.get_topic_display }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 h-100">
+                    <div class="small text-muted">{% tr "adventure_best_score" %}</div>
+                    <div class="fw-semibold">{{ progress.best_score }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 h-100">
+                    <div class="small text-muted">{% tr "adventure_total_xp" %}</div>
+                    <div class="fw-semibold">{{ progress.total_adventure_xp }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 h-100">
+                    <div class="small text-muted">{% tr "adventure_unlocked_topics" %}</div>
+                    <div class="fw-semibold">
+                        {% if progress.unlocked_topics %}
+                            {{ progress.unlocked_topics|join:", " }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% for node in nodes %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card quest-card h-100 {% if node.is_completed_for_user %}border-success{% elif not node.is_unlocked_for_user %}border-secondary{% endif %}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h2 class="h6 mb-1">Node {{ node.node_number }}</h2>
+                            <div class="small text-muted">{{ node.get_topic_display }}</div>
+                        </div>
+                        {% if node.is_boss %}
+                            <span class="badge text-bg-danger">{% tr "boss_level" %}</span>
+                        {% endif %}
+                    </div>
+                    <p class="small mb-1">{% tr "required_xp" %}: {{ node.required_xp }}</p>
+                    <p class="small mb-3">{% tr "difficulty" %}: {{ node.get_difficulty_display }}</p>
+
+                    {% if node.is_completed_for_user %}
+                        <div class="d-flex gap-2">
+                            <span class="badge text-bg-success align-self-center">{% tr "adventure_completed" %}</span>
+                            <a class="btn btn-sm btn-outline-success" href="{% url 'adventure:play' node.id %}">{% tr "play_again" %}</a>
+                        </div>
+                    {% elif node.is_unlocked_for_user %}
+                        <a class="btn btn-sm btn-primary" href="{% url 'adventure:play' node.id %}">{% tr "adventure_start_node" %}</a>
+                    {% else %}
+                        <span class="badge text-bg-secondary">{% tr "locked" %}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <p>{% tr "no_data" %}</p>
+    {% endfor %}
+</div>
+{% endblock %}

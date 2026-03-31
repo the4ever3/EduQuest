@@ -1,0 +1,173 @@
+{% load static %}
+{% load edu_i18n %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default:'uz' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EduQuest{% endblock %}</title>
+    <script>
+        (() => {
+            const savedTheme = localStorage.getItem("eduquest-theme") || "light";
+            document.documentElement.setAttribute("data-theme", savedTheme);
+        })();
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/game-ui.css' %}">
+</head>
+<body
+    data-eq-authenticated="{% if request.user.is_authenticated %}true{% else %}false{% endif %}"
+    data-eq-user="{% if request.user.is_authenticated %}{{ request.user.username }}{% endif %}"
+    data-eq-level="{% if request.user.is_authenticated %}{{ request.user.level }}{% endif %}"
+    data-eq-streak="{% if request.user.is_authenticated %}{{ request.user.streak }}{% endif %}"
+    data-eq-today="{% now 'Y-m-d' %}"
+    data-eq-daily-mission="{% tr 'daily_reward_ready' %}"
+    data-eq-streak-title="{% tr 'continue_streak_notice' %}"
+    data-eq-unlock-title="{% tr 'unlock_popup_title' %}"
+>
+    <nav class="navbar navbar-expand-lg navbar-dark quest-navbar sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{% url 'courses:home' %}">
+                <i class="bi bi-mortarboard-fill me-1"></i>EduQuest
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'courses:home' %}">{% tr "nav_home" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'courses:subject_list' %}">{% tr "nav_subjects" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'games:game_list' %}">{% tr "nav_games" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'adventure:map' %}">{% tr "nav_adventure" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'competitions:list' %}">{% tr "nav_competitions" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'leaderboard:index' %}">{% tr "nav_leaderboard" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'shop:index' %}">{% tr "nav_shop" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'achievements:list' %}">{% tr "nav_achievements" %}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'courses:certificate_list' %}">{% tr "nav_certificates" %}</a></li>
+                </ul>
+                <ul class="navbar-nav ms-auto align-items-lg-center">
+                    {% if request.user.is_authenticated %}
+                        <li class="nav-item me-2">
+                            <div class="eq-nav-profile">
+                                <div class="eq-avatar" aria-hidden="true">
+                                    {% if request.user.profile_image %}
+                                        <img src="{{ request.user.profile_image.url }}" alt="">
+                                    {% else %}
+                                        {{ request.user.username|slice:":1"|upper }}
+                                    {% endif %}
+                                </div>
+                                <div class="eq-player-meta">
+                                    <strong>{{ request.user.username }}</strong>
+                                    <span>{% tr "level_short" %} {{ request.user.level }} | {% tr "streak" %} {{ request.user.streak }}</span>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="nav-item me-2 user-stats">
+                            <span class="badge text-bg-light">{% tr "xp_short" %}: {{ request.user.xp }}</span>
+                            <span class="badge text-bg-warning">{% tr "token_short" %}: {{ request.user.token }}</span>
+                            <span class="badge text-bg-info">{% tr "level_short" %}: {{ request.user.level }}</span>
+                        </li>
+                        {% if request.user.is_staff %}
+                            <li class="nav-item"><a class="nav-link" href="{% url 'competition_admin_dashboard' %}">{% tr "competition_admin_page" %}</a></li>
+                        {% endif %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'users:profile' %}">{% tr "nav_profile" %}</a></li>
+                    {% endif %}
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            {{ current_lang|upper }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{% url 'set_language' 'uz' %}?next={{ request.path }}">{% tr "lang_uz" %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'set_language' 'ru' %}?next={{ request.path }}">{% tr "lang_ru" %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'set_language' 'en' %}?next={{ request.path }}">{% tr "lang_en" %}</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item">
+                        <button
+                            class="btn btn-sm btn-outline-light ms-2"
+                            id="themeToggle"
+                            type="button"
+                            data-theme-light="{% tr 'theme_light' %}"
+                            data-theme-dark="{% tr 'theme_dark' %}"
+                        >
+                            <i class="bi bi-moon-stars"></i>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button
+                            class="btn btn-sm btn-outline-light ms-2 eq-sound-toggle"
+                            id="soundToggle"
+                            type="button"
+                            data-sound-on="{% tr 'sound_on' %}"
+                            data-sound-off="{% tr 'sound_off' %}"
+                            data-eq-interactive
+                        >
+                            <i class="bi bi-volume-up-fill" data-sound-icon></i>
+                        </button>
+                    </li>
+
+                    {% if request.user.is_authenticated %}
+                        <li class="nav-item">
+                            <form method="post" action="{% url 'users:logout' %}">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-light ms-lg-2" type="submit">{% tr "nav_logout" %}</button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'users:login' %}">{% tr "nav_login" %}</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'users:register' %}">{% tr "nav_register" %}</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-top py-3 mt-5 text-center text-muted">
+        {% tr "footer_tagline" %}
+    </footer>
+
+    <script>
+        (() => {
+            const toggle = document.getElementById("themeToggle");
+            if (!toggle) return;
+            const icon = () => document.documentElement.getAttribute("data-theme") === "dark" ? "bi bi-sun" : "bi bi-moon-stars";
+            const title = () => document.documentElement.getAttribute("data-theme") === "dark" ? toggle.dataset.themeLight : toggle.dataset.themeDark;
+            toggle.firstElementChild.className = icon();
+            toggle.title = title();
+            toggle.setAttribute("aria-label", title());
+            toggle.addEventListener("click", () => {
+                const current = document.documentElement.getAttribute("data-theme") || "light";
+                const next = current === "dark" ? "light" : "dark";
+                document.documentElement.setAttribute("data-theme", next);
+                localStorage.setItem("eduquest-theme", next);
+                toggle.firstElementChild.className = icon();
+                toggle.title = title();
+                toggle.setAttribute("aria-label", title());
+            });
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/core/sound_manager.js' %}"></script>
+    <script src="{% static 'js/core/feedback_manager.js' %}"></script>
+    <script src="{% static 'js/core/game_state_manager.js' %}"></script>
+    <script src="{% static 'js/core/game_ui.js' %}"></script>
+    <script src="{% static 'js/core/site_shell.js' %}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "competition_admin_page" %} | EduQuest{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{% tr "competition_admin_page" %}</h1>
+    <a class="btn btn-outline-secondary" href="/admin/competitions/competition/add/">{% tr "competition_create" %}</a>
+</div>
+
+<div class="card quest-card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>{% tr "competition_title" %}</th>
+                        <th>{% tr "subjects" %}</th>
+                        <th>{% tr "competition_starts" %}</th>
+                        <th>{% tr "competition_ends" %}</th>
+                        <th>{% tr "competition_questions" %}</th>
+                        <th>{% tr "competition_registered_count" %}</th>
+                        <th>{% tr "competition_status" %}</th>
+                        <th>{% tr "open" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for competition in competitions %}
+                        <tr>
+                            <td>{{ competition.id }}</td>
+                            <td>{{ competition.title }}</td>
+                            <td>{{ competition.subject.name }}</td>
+                            <td>{{ competition.start_at|date:"Y-m-d H:i" }}</td>
+                            <td>{{ competition.end_at|date:"Y-m-d H:i" }}</td>
+                            <td>{{ competition.question_count }}</td>
+                            <td>{{ competition.registration_count }}</td>
+                            <td>
+                                {% if competition.results_published %}
+                                    <span class="badge text-bg-success">{% tr "competition_status_results" %}</span>
+                                {% elif now < competition.start_at %}
+                                    <span class="badge text-bg-info">{% tr "competition_status_registration" %}</span>
+                                {% elif now < competition.end_at %}
+                                    <span class="badge text-bg-danger">{% tr "competition_live" %}</span>
+                                {% else %}
+                                    <span class="badge text-bg-warning">{% tr "competition_status_finished" %}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a class="btn btn-sm btn-outline-primary" href="/admin/competitions/competition/{{ competition.id }}/change/">Django Admin</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'competitions:detail' competition.id %}">{% tr "open" %}</a>
+                                    {% if not competition.results_published and competition.end_at <= now %}
+                                        <form method="post" action="{% url 'competition_admin_publish' competition.id %}">
+                                            {% csrf_token %}
+                                            <button class="btn btn-sm btn-success" type="submit">{% tr "competition_publish_results" %}</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="9">{% tr "competition_no_items" %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

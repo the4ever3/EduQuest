@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load course_tags %}
+{% load edu_i18n %}
+{% block title %}{% tr "shop_page_title" %}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{% tr "shop_title" %}</h1>
+    <span class="badge text-bg-warning fs-6">{% tr "token" %}: {{ request.user.token }}</span>
+</div>
+
+<div class="row g-3">
+    {% for item in items %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card quest-card h-100">
+                <div class="card-body d-flex flex-column">
+                    <span class="badge text-bg-info align-self-start mb-2">{{ item.get_item_type_display }}</span>
+                    <h5 class="card-title">{{ item.name }}</h5>
+                    <p class="card-text text-muted">{{ item.description }}</p>
+                    <p class="small mb-3">{% tr "owned" %}: {{ inventory_map|get_item:item.id|default:0 }}</p>
+                    <form action="{% url 'shop:buy' item.id %}" method="post" class="mt-auto">
+                        {% csrf_token %}
+                        <button class="btn btn-warning w-100" type="submit">
+                            {% tr "buy_for" cost=item.token_cost %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <p>{% tr "shop_empty" %}</p>
+    {% endfor %}
+</div>
+
+<div class="card quest-card mt-4">
+    <div class="card-body">
+        <h2 class="h5">{% tr "recent_purchases" %}</h2>
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>{% tr "item" %}</th>
+                        <th>{% tr "qty" %}</th>
+                        <th>{% tr "cost" %}</th>
+                        <th>{% tr "date" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for purchase in purchases %}
+                        <tr>
+                            <td>{{ purchase.item.name }}</td>
+                            <td>{{ purchase.quantity }}</td>
+                            <td>{{ purchase.total_cost }}</td>
+                            <td>{{ purchase.purchased_at|date:"Y-m-d H:i" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4">{% tr "no_purchases" %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

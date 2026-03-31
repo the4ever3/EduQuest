@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "game_result_page_title" %}{% endblock %}
+{% block content %}
+<div class="eq-game-shell">
+    <section class="eq-shell-panel">
+        <div class="eq-result-card text-center">
+            <div class="eq-card-caption"><i class="bi bi-trophy"></i>{% tr "result_state" %}</div>
+            <div class="eq-result-mark {% if not attempt.is_success %}is-danger{% endif %}">
+                {% if attempt.is_success %}
+                    <i class="bi bi-trophy-fill"></i>
+                {% else %}
+                    <i class="bi bi-arrow-repeat"></i>
+                {% endif %}
+            </div>
+            <h1 class="h2 mb-2">{{ attempt.game.name }}</h1>
+            <p class="text-muted mb-4">{{ attempt.game.subject.name }} | {{ attempt.game.get_game_type_display }}</p>
+            <div class="display-5 fw-bold mb-3">{{ attempt.score }}%</div>
+            {% if attempt.is_success %}
+                <span class="badge text-bg-success mb-4">{% tr "success" %}</span>
+            {% else %}
+                <span class="badge text-bg-danger mb-4">{% tr "try_again" %}</span>
+            {% endif %}
+
+            <div class="eq-summary-grid mb-4">
+                <div class="eq-stat-card">
+                    <span>{% tr "xp" %}</span>
+                    <strong>+{{ attempt.xp_earned }}</strong>
+                </div>
+                <div class="eq-stat-card">
+                    <span>{% tr "token" %}</span>
+                    <strong>+{{ attempt.token_earned }}</strong>
+                </div>
+                <div class="eq-stat-card">
+                    <span>{% tr "time" %}</span>
+                    <strong>{{ attempt.created_at|date:"H:i" }}</strong>
+                </div>
+                <div class="eq-stat-card">
+                    <span>{% tr "streak" %}</span>
+                    <strong>{{ request.user.streak }}</strong>
+                </div>
+            </div>
+
+            {% if attempt.submitted_answer.summary %}
+                <div class="eq-summary-grid mb-4">
+                    <div class="eq-stat-card">
+                        <span>{% tr "correct_feedback" %}</span>
+                        <strong>{{ attempt.submitted_answer.summary.correct_count }}/{{ attempt.submitted_answer.summary.total_questions }}</strong>
+                    </div>
+                    <div class="eq-stat-card">
+                        <span>{% tr "accuracy" %}</span>
+                        <strong>{{ attempt.submitted_answer.summary.accuracy }}%</strong>
+                    </div>
+                    <div class="eq-stat-card">
+                        <span>{% tr "best_combo" %}</span>
+                        <strong>{{ attempt.submitted_answer.summary.best_combo }}</strong>
+                    </div>
+                    <div class="eq-stat-card">
+                        <span>{% tr "focus_bonus" %}</span>
+                        <strong>+{{ attempt.submitted_answer.summary.score_bonus }}</strong>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="d-flex gap-2 justify-content-center flex-wrap">
+                <a href="{% url 'games:play_game' attempt.game.id %}" class="eq-btn eq-btn-primary" data-eq-interactive>{% tr "play_again" %}</a>
+                <a href="{{ next_game_url }}" class="eq-btn eq-btn-accent" data-eq-interactive>{% tr "next_random" %}</a>
+                <a href="{% url 'games:game_list' %}" class="eq-btn eq-btn-ghost" data-eq-interactive>{% tr "game_hub" %}</a>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

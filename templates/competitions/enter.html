@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{{ competition.title }} | {% tr "competition_enter" %}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-1">{{ competition.title }}</h1>
+        <p class="small text-muted mb-0">{{ competition.subject.name }}</p>
+    </div>
+    <div class="text-end">
+        <span class="badge text-bg-danger fs-6" id="competitionTimer">--:--</span>
+        <div class="small text-muted">{% tr "competition_time_left" %}</div>
+    </div>
+</div>
+
+<form method="post" action="{% url 'competitions:submit' competition.id %}" id="competitionForm">
+    {% csrf_token %}
+    {% for question in questions %}
+        <div class="card quest-card mb-3">
+            <div class="card-body">
+                <h2 class="h6 mb-3">{{ forloop.counter }}. {{ question.question }}</h2>
+                <div class="vstack gap-2">
+                    <label><input type="radio" name="q_{{ question.id }}" value="1"> {{ question.option1 }}</label>
+                    <label><input type="radio" name="q_{{ question.id }}" value="2"> {{ question.option2 }}</label>
+                    <label><input type="radio" name="q_{{ question.id }}" value="3"> {{ question.option3 }}</label>
+                    <label><input type="radio" name="q_{{ question.id }}" value="4"> {{ question.option4 }}</label>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success">{% tr "competition_submit" %}</button>
+        <a href="{% url 'competitions:detail' competition.id %}" class="btn btn-outline-secondary">{% tr "back" %}</a>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+    const timerNode = document.getElementById("competitionTimer");
+    const form = document.getElementById("competitionForm");
+    if (!timerNode || !form) return;
+
+    let remaining = Number("{{ remaining_seconds|default:0 }}");
+    const format = (value) => {
+        const mins = Math.floor(value / 60);
+        const secs = value % 60;
+        return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    };
+
+    timerNode.textContent = format(Math.max(remaining, 0));
+    const interval = setInterval(() => {
+        remaining -= 1;
+        timerNode.textContent = format(Math.max(remaining, 0));
+        if (remaining <= 0) {
+            clearInterval(interval);
+            form.submit();
+        }
+    }, 1000);
+})();
+</script>
+{% endblock %}

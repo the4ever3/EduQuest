@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{{ competition.title }} | EduQuest{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{{ competition.title }}</h1>
+    <a href="{% url 'competitions:list' %}" class="btn btn-outline-secondary">{% tr "back" %}</a>
+</div>
+
+<div class="card quest-card mb-3">
+    <div class="card-body">
+        <p class="text-muted">{{ competition.description }}</p>
+        <div class="row g-2">
+            <div class="col-md-4"><strong>{% tr "subjects" %}:</strong> {{ competition.subject.name }}</div>
+            <div class="col-md-4"><strong>{% tr "competition_starts" %}:</strong> {{ competition.start_at|date:"Y-m-d H:i" }}</div>
+            <div class="col-md-4"><strong>{% tr "competition_ends" %}:</strong> {{ competition.end_at|date:"Y-m-d H:i" }}</div>
+            <div class="col-md-4"><strong>{% tr "competition_fee" %}:</strong> {{ competition.registration_token_cost }} {% tr "token" %}</div>
+            <div class="col-md-4"><strong>{% tr "competition_prize_pool" %}:</strong> {{ competition.prize_token_pool }} {% tr "token" %}</div>
+            <div class="col-md-4"><strong>{% tr "competition_exam_duration" %}:</strong> {{ competition.duration_minutes }} {% tr "competition_minutes" %}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card quest-card mb-3">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+        {% if request.user.is_authenticated %}
+            {% if registration %}
+                {% if competition.is_live %}
+                    <a class="btn btn-primary" href="{% url 'competitions:enter' competition.id %}">{% tr "competition_enter" %}</a>
+                {% else %}
+                    <span class="badge text-bg-success">{% tr "competition_registered" %}</span>
+                {% endif %}
+            {% else %}
+                {% if competition.is_registration_open %}
+                    <form method="post" action="{% url 'competitions:register' competition.id %}">
+                        {% csrf_token %}
+                        <button class="btn btn-warning" type="submit">{% tr "competition_register" %}</button>
+                    </form>
+                {% else %}
+                    <span class="badge text-bg-secondary">{% tr "msg_competition_registration_closed" %}</span>
+                {% endif %}
+            {% endif %}
+            {% if competition.results_published %}
+                <a class="btn btn-success" href="{% url 'competitions:results' competition.id %}">{% tr "competition_view_results" %}</a>
+            {% endif %}
+        {% else %}
+            <a href="{% url 'users:login' %}" class="btn btn-warning">{% tr "competition_register" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if competition.results_published %}
+    <div class="card quest-card">
+        <div class="card-body">
+            <h2 class="h5">{% tr "competition_top_preview" %}</h2>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>{% tr "username" %}</th>
+                            <th>{% tr "competition_score" %}</th>
+                            <th>{% tr "competition_correct" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in results_preview %}
+                            <tr>
+                                <td>{{ row.position }}</td>
+                                <td>{{ row.user.username }}</td>
+                                <td>{{ row.score }}</td>
+                                <td>{{ row.correct_count }}/{{ row.total_questions }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4">{% tr "competition_no_results" %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

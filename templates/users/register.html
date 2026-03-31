@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load edu_i18n %}
+{% block title %}{% tr "register_page_title" %}{% endblock %}
+{% block content %}
+<section class="auth-shell">
+    <div class="auth-panel auth-brand">
+        <h1>{% tr "welcome_to_eduquest" %}</h1>
+        <p>{% tr "register_intro" %}</p>
+        <div class="auth-stat-grid">
+            <div><strong>900+</strong><span>{% tr "challenges" %}</span></div>
+            <div><strong>12</strong><span>{% tr "game_types_count" %}</span></div>
+            <div><strong>7</strong><span>{% tr "level_unlock_tiers" %}</span></div>
+            <div><strong>{% tr "daily_challenge" %}</strong><span>{% tr "start" %}</span></div>
+        </div>
+    </div>
+    <div class="auth-panel auth-form">
+        <h2 class="mb-3">{% tr "register_heading" %}</h2>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary w-100">{% tr "create_account" %}</button>
+        </form>
+        <p class="small mt-3 mb-0">{% tr "have_account" %} <a href="{% url 'users:login' %}">{% tr "nav_login" %}</a></p>
+    </div>
+</section>
+{% endblock %}
